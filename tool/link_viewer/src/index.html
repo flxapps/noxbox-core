@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+Noxbox link viewer. Everything it needs is in this one file, apart from the
+service worker next to it that plays a video while it loads.
+It holds libsodium.js 0.8.4 (libsodium-sumo), under this licence:
+
+{{LICENSE}}
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src blob: data:; media-src blob: 'self'; connect-src 'self'; worker-src blob: 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Photos</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 824 824'%3E%3Cdefs%3E
+  %3CclipPath id='top'%3E%3Cpath d='M598,272 H656 A96,96 0 0 1 752,368 V426 A26,26 0 0 1 726,452 H598 A26,26 0 0 1 572,426 V298 A26,26 0 0 1 598,272 Z'/%3E%3C/clipPath%3E
+  %3CclipPath id='bottom'%3E%3Cpath d='M598,476 H726 A26,26 0 0 1 752,502 V656 A96,96 0 0 1 656,752 H598 A26,26 0 0 1 572,726 V502 A26,26 0 0 1 598,476 Z'/%3E%3C/clipPath%3E
+  %3CclipPath id='tile'%3E%3Crect x='100' y='100' width='824' height='824' rx='185'/%3E%3C/clipPath%3E
+  %3Cfilter id='drop' x='-20%' y='-20%' width='140%' height='140%'%3E%3CfeDropShadow dx='0' dy='14' stdDeviation='18' flood-color='%23000' flood-opacity='.38'/%3E%3C/filter%3E
+%3C/defs%3E%3Crect x='100' y='100' width='824' height='824' rx='185' fill='%2317191A'/%3E%3Cg transform='translate(41.0 41.0) scale(0.92)'%3E%3Cpath fill='%233A4BCB' d='M368,272 H522 A26,26 0 0 1 548,298 V726 A26,26 0 0 1 522,752 H368 A96,96 0 0 1 272,656 V368 A96,96 0 0 1 368,272 Z'/%3E%3Cpath fill='%23232F86' d='M272,612.8 C362,542.8 442,552.8 548,632.8 V726 A26,26 0 0 1 522,752 H368 A96,96 0 0 1 272,656 Z'/%3E%3Ccircle cx='443.1' cy='392' r='50' fill='%23F4EAD6'/%3E%3Cg clip-path='url(%23top)'%3E%3Crect x='572.0' y='272.0' width='60.6' height='60.6' fill='%233A4170'/%3E%3Crect x='632.0' y='272.0' width='60.6' height='60.6' fill='%23434A7E'/%3E%3Crect x='692.0' y='272.0' width='60.6' height='60.6' fill='%23434A7E'/%3E%3Crect x='572.0' y='332.0' width='60.6' height='60.6' fill='%233A4170'/%3E%3Crect x='632.0' y='332.0' width='60.6' height='60.6' fill='%23434A7E'/%3E%3Crect x='692.0' y='332.0' width='60.6' height='60.6' fill='%232D3358'/%3E%3Crect x='572.0' y='392.0' width='60.6' height='60.6' fill='%232D3358'/%3E%3Crect x='632.0' y='392.0' width='60.6' height='60.6' fill='%233A4170'/%3E%3Crect x='692.0' y='392.0' width='60.6' height='60.6' fill='%233A4170'/%3E%3C/g%3E%3Cg clip-path='url(%23bottom)'%3E%3Crect x='572.0' y='476.0' width='30.6' height='31.3' fill='%232B2F45'/%3E%3Crect x='602.0' y='476.0' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='632.0' y='476.0' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='662.0' y='476.0' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='692.0' y='476.0' width='30.6' height='31.3' fill='%232B2F45'/%3E%3Crect x='722.0' y='476.0' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='572.0' y='506.7' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='602.0' y='506.7' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='632.0' y='506.7' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='662.0' y='506.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='692.0' y='506.7' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='722.0' y='506.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='572.0' y='537.3' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='602.0' y='537.3' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='632.0' y='537.3' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='662.0' y='537.3' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='692.0' y='537.3' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='722.0' y='537.3' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='572.0' y='568.0' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='602.0' y='568.0' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='632.0' y='568.0' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='662.0' y='568.0' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='692.0' y='568.0' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='722.0' y='568.0' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='572.0' y='598.7' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='602.0' y='598.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='632.0' y='598.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='662.0' y='598.7' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='692.0' y='598.7' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='722.0' y='598.7' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='572.0' y='629.3' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='602.0' y='629.3' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='632.0' y='629.3' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='662.0' y='629.3' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='692.0' y='629.3' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='722.0' y='629.3' width='30.6' height='31.3' fill='%232B2F45'/%3E%3Crect x='572.0' y='660.0' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='602.0' y='660.0' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='632.0' y='660.0' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='662.0' y='660.0' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='692.0' y='660.0' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='722.0' y='660.0' width='30.6' height='31.3' fill='%232B2F45'/%3E%3Crect x='572.0' y='690.7' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='602.0' y='690.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='632.0' y='690.7' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='662.0' y='690.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='692.0' y='690.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='722.0' y='690.7' width='30.6' height='31.3' fill='%232E3249'/%3E%3Crect x='572.0' y='721.3' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='602.0' y='721.3' width='30.6' height='31.3' fill='%23353A53'/%3E%3Crect x='632.0' y='721.3' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='662.0' y='721.3' width='30.6' height='31.3' fill='%23393E58'/%3E%3Crect x='692.0' y='721.3' width='30.6' height='31.3' fill='%2332374F'/%3E%3Crect x='722.0' y='721.3' width='30.6' height='31.3' fill='%23393E58'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<style>{{CSS}}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4M8 11H6v10h12V11h-2"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-unfull" viewBox="0 0 24 24"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h1M20 14v1"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17zM12 11v5.5M12 7.6v.01"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path d="M5 6.5h14v13H5zM5 10.5h14M9 4v4M15 4v4"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 1 0 0 4.4z"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6.5h14M5 11h14M5 15.5h9"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4zM12 16.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 1 0 0 6.4z"/></symbol>
+<symbol id="i-aperture" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17zM9.2 4L13 10.5M19.8 8.5h-7.6M18 17.5l-3.8-6.6M12 20.5l3.8-6.5M4.2 15.5h7.6M6 6.5l3.8 6.6"/></symbol>
+<symbol id="i-retry" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M4.5 5.5h15v13h-15zM4.5 15.5l4.5-4.5 4 4 2.5-2.5 4 4M15 9.5h.01"/></symbol>
+</svg>
+<main id="root"></main>
+<div id="lb" role="dialog" aria-modal="true" hidden></div>
+<div id="status" role="status" aria-live="polite" hidden></div>
+<noscript><p style="text-align:center;padding:40px">This page needs JavaScript to open the photos.</p></noscript>
+<script type="text/plain" id="core">{{CORE}}</script>
+<script type="text/plain" id="tone">{{TONE}}</script>
+<script>{{APP}}</script>
+</body>
+</html>

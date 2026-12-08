@@ -1,0 +1,18 @@
+name: core_links
+description: Public links for the Noxbox photo library. Formats, keys, the access probe and the engine that keeps a link's objects true to its album. Pure Dart.
+version: 0.1.0
+repository: https://github.com/flxapps/noxbox-core
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+dependencies:
+  core_crypto:
+    path: ../core_crypto
+  core_storage:
+    path: ../core_storage
+  crypto: ^3.0.6
+  sodium: ^4.1.2+1
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.33.0
