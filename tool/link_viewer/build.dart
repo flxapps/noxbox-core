@@ -10,6 +10,27 @@ import 'dart:io';
 
 void main() {
   final here = File(Platform.script.toFilePath()).parent.path;
+  final viewer = assembleViewer(here);
+
+  final out = Directory('$here/../../assets/link_viewer')
+    ..createSync(recursive: true);
+  final pageFile = File('${out.path}/viewer.html')
+    ..writeAsStringSync(viewer.page);
+  final workerFile = File('${out.path}/viewer-sw.js')
+    ..writeAsStringSync(viewer.worker);
+  stdout.writeln(
+    '${pageFile.path}: ${viewer.page.length} bytes, version ${viewer.version}',
+  );
+  stdout.writeln('${workerFile.path}: ${workerFile.lengthSync()} bytes');
+}
+
+/// The page and its worker from the sources in [here], this folder. With
+/// [worker] false the page keeps its `'{{SW_VERSION}}'` mark, which it reads
+/// as no worker beside it: a video plays once decrypted whole.
+({String page, String worker, String version}) assembleViewer(
+  String here, {
+  bool worker = true,
+}) {
   String read(String path) => File('$here/$path').readAsStringSync();
   final format = read('../../packages/core_links/lib/src/link_format.dart');
   final match = RegExp(r'const int kLinkViewerVersion = (\d+);')
@@ -41,17 +62,17 @@ void main() {
       .replaceFirst('{{CSS}}', read('src/viewer.css'))
       .replaceFirst('{{TONE}}', tone)
       .replaceFirst('{{CORE}}', core)
-      .replaceFirst('{{APP}}', app.replaceFirst('{{SW_VERSION}}', version));
-  final worker = read('src/sw.js');
-  if (!worker.contains("'{{VERSION}}'")) {
+      .replaceFirst(
+        '{{APP}}',
+        worker ? app.replaceFirst('{{SW_VERSION}}', version) : app,
+      );
+  final sw = read('src/sw.js');
+  if (!sw.contains("'{{VERSION}}'")) {
     throw StateError('sw.js lost its version mark');
   }
-
-  final out = Directory('$here/../../assets/link_viewer')
-    ..createSync(recursive: true);
-  final pageFile = File('${out.path}/viewer.html')..writeAsStringSync(page);
-  final workerFile = File('${out.path}/viewer-sw.js')
-    ..writeAsStringSync(worker.replaceFirst('{{VERSION}}', version));
-  stdout.writeln('${pageFile.path}: ${page.length} bytes, version $version');
-  stdout.writeln('${workerFile.path}: ${workerFile.lengthSync()} bytes');
+  return (
+    page: page,
+    worker: sw.replaceFirst('{{VERSION}}', version),
+    version: version,
+  );
 }

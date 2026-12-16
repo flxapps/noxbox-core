@@ -9,7 +9,7 @@ import 'package:crypto/crypto.dart' as hash;
 /// page lives at [kLinkPageKey] and its service worker at [kLinkWorkerKey], and
 /// every `links/viewer-<v>.html` up to this version gets the same page, so a URL
 /// made by an older build opens the new page.
-const int kLinkViewerVersion = 16;
+const int kLinkViewerVersion = 18;
 
 /// The last version whose links carry it in their URL, `links/viewer-<v>.html`.
 /// Links made from version 7 on point at [kLinkPageKey].
@@ -244,6 +244,7 @@ class LinkConfig {
     this.add,
     this.details = false,
     this.place = false,
+    this.coords = false,
     this.unknown = const {},
   });
 
@@ -284,6 +285,7 @@ class LinkConfig {
       add: LinkAdd.fromJson(j['add']),
       details: j['details'] == true,
       place: j['place'] == true,
+      coords: j['coords'] == true,
       unknown: Map.of(j)..removeWhere((k, _) => _known.contains(k)),
     );
   }
@@ -306,6 +308,7 @@ class LinkConfig {
     'add',
     'details',
     'place',
+    'coords',
   };
 
   final String id;
@@ -342,6 +345,12 @@ class LinkConfig {
 
   /// Include the place, by its name alone, with [details]. Off unless asked.
   final bool place;
+
+  /// Include the coordinates, with [details]: latitude and longitude go into
+  /// the manifest, and the page writes them into the photos it saves. Off
+  /// unless asked, and apart from [place], which promises a name and never the
+  /// spot.
+  final bool coords;
   final Map<String, dynamic> unknown;
 
   bool get hasPassword => salt != null;
@@ -369,6 +378,7 @@ class LinkConfig {
     if (add != null) 'add': add!.toJson(),
     if (details) 'details': true,
     if (place) 'place': true,
+    if (coords) 'coords': true,
   };
 
   /// Whether visitors may add photos right now, as far as the record says.
@@ -397,8 +407,11 @@ class LinkConfig {
   LinkConfig withKey(Uint8List linkKey, Uint8List? salt) =>
       _copy(linkKey: linkKey, salt: () => salt);
 
-  LinkConfig withDetails({required bool details, required bool place}) =>
-      _copy(details: details, place: place);
+  LinkConfig withDetails({
+    required bool details,
+    required bool place,
+    required bool coords,
+  }) => _copy(details: details, place: place, coords: coords);
 
   LinkConfig _copy({
     Uint8List? linkKey,
@@ -410,6 +423,7 @@ class LinkConfig {
     LinkAdd? add,
     bool? details,
     bool? place,
+    bool? coords,
   }) => LinkConfig(
     id: id,
     linkKey: linkKey ?? this.linkKey,
@@ -427,6 +441,7 @@ class LinkConfig {
     add: add ?? this.add,
     details: details ?? this.details,
     place: place ?? this.place,
+    coords: coords ?? this.coords,
     unknown: unknown,
   );
 }
@@ -828,6 +843,8 @@ class LinkDetails {
     this.iso,
     this.focalMm,
     this.place,
+    this.lat,
+    this.lon,
   });
 
   static const int version = 1;
@@ -851,6 +868,8 @@ class LinkDetails {
 
     final tz = j['tz'];
     final iso = j['iso'];
+    final lat = number('lat', -90, 90);
+    final lon = number('lon', -180, 180);
     final d = LinkDetails(
       tzOffsetMin: tz is int && tz.abs() <= 18 * 60 ? tz : null,
       cameraMake: text('make'),
@@ -861,6 +880,9 @@ class LinkDetails {
       iso: iso is int && iso >= 1 && iso <= 10000000 ? iso : null,
       focalMm: number('mm', 0.5, 5000),
       place: text('place'),
+      // Both or neither: half a position is no place.
+      lat: lat != null && lon != null ? lat : null,
+      lon: lat != null && lon != null ? lon : null,
     );
     return d.isEmpty ? null : d;
   }
@@ -875,6 +897,11 @@ class LinkDetails {
   final double? focalMm;
   final String? place;
 
+  /// The spot, only on a link with Include the coordinates. The page writes it
+  /// into the photos it saves.
+  final double? lat;
+  final double? lon;
+
   bool get isEmpty => toJson().length == 1;
 
   Map<String, Object> toJson() => {
@@ -888,6 +915,8 @@ class LinkDetails {
     'iso': ?iso,
     'mm': ?focalMm,
     'place': ?place,
+    'lat': ?lat,
+    'lon': ?lon,
   };
 }
 

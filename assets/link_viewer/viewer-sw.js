@@ -6,7 +6,7 @@
 // It lives at links/viewer-sw.js and answers a ping with the version of the
 // page it came with, so a page knows whether the worker in charge is its own.
 'use strict';
-const VERSION = '16';
+const VERSION = '18';
 const STREAM = /^stream\/([0-9a-f]{32})\/(\d{1,9})$/;
 const ASK_TIMEOUT = 60000;
 

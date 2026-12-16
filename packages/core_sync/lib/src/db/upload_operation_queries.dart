@@ -27,6 +27,9 @@ abstract final class UploadOperationKind {
   /// A photo merged on this device from the frames of a burst.
   static const merge = 'merge';
 
+  /// A copy of a photo with its blur fixed on this device.
+  static const fix = 'fix';
+
   /// Photos and videos read out of a messenger's chat export.
   static const chat = 'chat';
 

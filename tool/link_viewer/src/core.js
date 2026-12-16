@@ -233,6 +233,13 @@
     if (Number.isInteger(raw.iso) && raw.iso >= 1 && raw.iso <= 1e7) md.iso = raw.iso;
     const mm = within(raw.mm, 0.5, 5000);
     if (mm !== null) md.mm = mm;
+    // Both or neither: half a position is no place.
+    const lat = within(raw.lat, -90, 90);
+    const lon = within(raw.lon, -180, 180);
+    if (lat !== null && lon !== null) {
+      md.lat = lat;
+      md.lon = lon;
+    }
     return Object.keys(md).length ? md : null;
   }
 
@@ -399,6 +406,8 @@
         ranged: item.o !== null && item.e === 2,
         up: item.up,
         md: item.md,
+        // Show details: what the panel shows also goes into the photos saved.
+        details: doc.details === true,
       });
     }
     manifestTag = etag;

@@ -88,6 +88,7 @@ form.lock input, .field input {
   padding: 10px 12px;
   width: 100%;
 }
+form.lock .btn { justify-content: center; }
 form.lock .wrong { color: var(--fg); min-height: 1.45em; margin: 0; font-size: .95rem; }
 
 .page { max-width: 1500px; margin: 0 auto; padding: 28px 20px 24px; }

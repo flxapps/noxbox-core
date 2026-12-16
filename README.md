@@ -12,7 +12,7 @@ storage clients, the sync, and the page a shared link opens. The app around it
 is not open source. This part is, so that anyone can check what happens to
 their photos without having to take my word for it.
 
-Release 0.9.1, from 2026-12-08.
+Release 0.9.2, from 2026-12-16.
 
 ## What is here
 

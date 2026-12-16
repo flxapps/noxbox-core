@@ -11,6 +11,14 @@ abstract final class PairKeys {
 abstract final class PairRole {
   static const clip = 'clip';
   static const original = 'original';
+
+  /// The photo with its blur fixed at the strength chosen, shown everywhere
+  /// in place of the file it belongs to.
+  static const fixed = 'fixed';
+
+  /// The same fix at full strength, kept so the strength can change without
+  /// running the models again.
+  static const fixFull = 'fixFull';
 }
 
 /// When a trash or a delete leaves a file's companions where they are.

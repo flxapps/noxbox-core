@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'db/media_rule.dart';
+import 'pairing.dart';
 
 /// Folders a restore keeps for itself at the top of the target. An album of one
 /// of these names gets a suffix, whatever the run includes, so the same album
@@ -304,6 +305,7 @@ String _short(String id) => id.length > 8 ? id.substring(0, 8) : id;
 /// `Trash` and `Hidden` and not back among the others, where nothing would tell
 /// them apart. A companion goes wherever its still goes and follows its still's
 /// flags; a companion with no still left in the library counts as a file itself.
+/// A blur fix at full strength stays behind.
 /// Two stills of one pair, say a HEIC and its JPEG, bring their clip into a
 /// folder once: a second item of one file in one folder would share its
 /// `.part` with the first.
@@ -323,6 +325,8 @@ RestorePlan planRestore({
   final companions = <String, List<RestoreFileFacts>>{};
   final leading = <RestoreFileFacts>[];
   for (final f in files) {
+    // Kept only to set a fix's strength again; the fix that shows comes along.
+    if (f.pairRole == PairRole.fixFull) continue;
     if (f.pairRole != null && withStill.contains(f.pairId)) {
       (companions[f.pairId!] ??= []).add(f);
     } else {

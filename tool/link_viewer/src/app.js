@@ -2170,10 +2170,180 @@
 
   // What saving one item means: the original when the link has it, else the
   // large preview, which is a JPEG whatever the file was.
+  // ---- the facts a saved JPEG carries: on a link with Show details, the date
+  // with its zone, camera, lens and exposure; with Include the coordinates also
+  // the spot. The same tags and roundings as the app's edited copies, so a photo
+  // saved here files on its day and place in whatever app opens it. Orientation
+  // is 1: previews and drawn copies are upright already. Originals leave as
+  // they are, with their own EXIF.
+
+  const exifSegments = new WeakMap();
+
+  function exifOf(item) {
+    if (!item || !item.details || item.kind === 'video') return null;
+    if (!exifSegments.has(item)) exifSegments.set(item, buildExif(item));
+    return exifSegments.get(item);
+  }
+
+  function buildExif(item) {
+    const md = item.md || {};
+    const utf8 = new TextEncoder();
+    const ascii = (text) => {
+      const bytes = utf8.encode(text);
+      const out = new Uint8Array(bytes.length + 1);
+      out.set(bytes);
+      return { type: 2, count: out.length, data: out };
+    };
+    const rationals = (pairs) => {
+      const out = new Uint8Array(pairs.length * 8);
+      const view = new DataView(out.buffer);
+      pairs.forEach(([n, d], k) => {
+        view.setUint32(k * 8, n >>> 0, true);
+        view.setUint32(k * 8 + 4, d >>> 0, true);
+      });
+      return { type: 5, count: pairs.length, data: out };
+    };
+    const short = (v) => {
+      const out = new Uint8Array(2);
+      new DataView(out.buffer).setUint16(0, v, true);
+      return { type: 3, count: 1, data: out };
+    };
+    const two = (v) => String(v).padStart(2, '0');
+
+    const image = [];
+    if (md.make) image.push([0x010f, ascii(md.make)]);
+    if (md.model) image.push([0x0110, ascii(md.model)]);
+    image.push([0x0112, short(1)]);
+
+    const shot = [];
+    if (validMs(item.captureMs)) {
+      const zoned = Number.isInteger(md.tz);
+      const wall = new Date(item.captureMs + (zoned ? md.tz * 60000 : 0));
+      const parts = zoned
+        ? [wall.getUTCFullYear(), wall.getUTCMonth() + 1, wall.getUTCDate(), wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds()]
+        : [wall.getFullYear(), wall.getMonth() + 1, wall.getDate(), wall.getHours(), wall.getMinutes(), wall.getSeconds()];
+      const [y, mo, d, h, mi, se] = parts;
+      shot.push([0x9003, ascii(String(y).padStart(4, '0') + ':' + two(mo) + ':' + two(d) + ' ' + two(h) + ':' + two(mi) + ':' + two(se))]);
+      if (zoned) {
+        const abs = Math.abs(md.tz);
+        shot.push([0x9011, ascii((md.tz < 0 ? '-' : '+') + two(Math.floor(abs / 60)) + ':' + two(abs % 60))]);
+      }
+    }
+    if (md.exp) {
+      let pair = [Math.round(md.exp * 10000), 10000];
+      if (md.exp < 1) {
+        const per = 1 / md.exp;
+        const whole = Math.round(per);
+        if (Math.abs(per - whole) <= whole * 0.01) pair = [1, whole];
+      }
+      shot.push([0x829a, rationals([pair])]);
+    }
+    if (md.f) shot.push([0x829d, rationals([[Math.round(md.f * 100), 100]])]);
+    // ISOSpeedRatings is a short; above its range the standard writes 65535.
+    if (md.iso) shot.push([0x8827, short(Math.min(md.iso, 65535))]);
+    if (md.mm) shot.push([0x920a, rationals([[Math.round(md.mm * 1000), 1000]])]);
+    if (md.lens) shot.push([0xa434, ascii(md.lens)]);
+    if (shot.length) shot.push([0x9000, { type: 7, count: 4, data: utf8.encode('0232') }]);
+
+    const gps = [];
+    if (typeof md.lat === 'number' && typeof md.lon === 'number') {
+      // Degrees, minutes and seconds to a hundredth, as EXIF writes a position.
+      const dms = (value) => {
+        const degrees = Math.floor(value);
+        const minutesAll = (value - degrees) * 60;
+        const minutes = Math.floor(minutesAll);
+        return rationals([[degrees, 1], [minutes, 1], [Math.round((minutesAll - minutes) * 6000), 100]]);
+      };
+      gps.push([0x0000, { type: 1, count: 4, data: new Uint8Array([2, 3, 0, 0]) }]);
+      gps.push([0x0001, ascii(md.lat < 0 ? 'S' : 'N')]);
+      gps.push([0x0002, dms(Math.abs(md.lat))]);
+      gps.push([0x0003, ascii(md.lon < 0 ? 'W' : 'E')]);
+      gps.push([0x0004, dms(Math.abs(md.lon))]);
+    }
+
+    // Pointers to the two sub-directories, filled in once their place is known.
+    const pointer = () => ({ type: 4, count: 1, data: new Uint8Array(4) });
+    const exifPointer = shot.length ? pointer() : null;
+    const gpsPointer = gps.length ? pointer() : null;
+    if (exifPointer) image.push([0x8769, exifPointer]);
+    if (gpsPointer) image.push([0x8825, gpsPointer]);
+
+    // EXIF wants every directory's tags in ascending order.
+    const byTag = (a, b) => a[0] - b[0];
+    const dirs = [image.sort(byTag), shot.sort(byTag), gps.sort(byTag)].filter((d) => d.length);
+    const sizeOf = (dir) => 2 + dir.length * 12 + 4 +
+      dir.reduce((sum, [, e]) => sum + (e.data.length > 4 ? e.data.length + (e.data.length & 1) : 0), 0);
+    const offsets = [];
+    let at = 8;
+    for (const dir of dirs) {
+      offsets.push(at);
+      at += sizeOf(dir);
+    }
+    const setPointer = (entry, offset) => new DataView(entry.data.buffer).setUint32(0, offset, true);
+    if (exifPointer) setPointer(exifPointer, offsets[dirs.indexOf(shot)]);
+    if (gpsPointer) setPointer(gpsPointer, offsets[dirs.indexOf(gps)]);
+
+    const tiff = new Uint8Array(at);
+    const view = new DataView(tiff.buffer);
+    tiff.set([0x49, 0x49, 0x2a, 0x00]);
+    view.setUint32(4, 8, true);
+    dirs.forEach((dir, n) => {
+      let p = offsets[n];
+      let extra = p + 2 + dir.length * 12 + 4;
+      view.setUint16(p, dir.length, true);
+      p += 2;
+      for (const [tag, e] of dir) {
+        view.setUint16(p, tag, true);
+        view.setUint16(p + 2, e.type, true);
+        view.setUint32(p + 4, e.count, true);
+        if (e.data.length <= 4) {
+          tiff.set(e.data, p + 8);
+        } else {
+          view.setUint32(p + 8, extra, true);
+          tiff.set(e.data, extra);
+          extra += e.data.length + (e.data.length & 1);
+        }
+        p += 12;
+      }
+      view.setUint32(p, 0, true);
+    });
+
+    const length = 2 + 6 + tiff.length;
+    if (length > 0xffff) return null;
+    const segment = new Uint8Array(2 + length);
+    segment.set([0xff, 0xe1, length >> 8, length & 0xff, 0x45, 0x78, 0x69, 0x66, 0, 0]);
+    segment.set(tiff, 10);
+    return segment;
+  }
+
+  // [bytes] of a JPEG with [segment] after the start, or after a JFIF header
+  // there, which wants to come first. Anything else comes back as it was.
+  function withExif(bytes, segment) {
+    if (!segment || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return bytes;
+    let at = 2;
+    if (bytes[2] === 0xff && bytes[3] === 0xe0) at = 4 + ((bytes[4] << 8) | bytes[5]);
+    if (at > bytes.length) return bytes;
+    const out = new Uint8Array(bytes.length + segment.length);
+    out.set(bytes.subarray(0, at), 0);
+    out.set(segment, at);
+    out.set(bytes.subarray(at), at + segment.length);
+    return out;
+  }
+
+  async function blobWithExif(blob, item) {
+    const segment = exifOf(item);
+    if (!blob || !segment) return blob;
+    return new Blob([withExif(new Uint8Array(await blob.arrayBuffer()), segment)], { type: 'image/jpeg' });
+  }
+
   function saved(item) {
     return item.hasO
       ? { name: safeName(item.fileName, 'file'), size: item.size, original: true }
-      : { name: previewName(item.fileName), size: Math.max(0, item.lBytes - 41), original: false };
+      : {
+        name: previewName(item.fileName),
+        size: Math.max(0, item.lBytes - 41) + (exifOf(item)?.length || 0),
+        original: false,
+      };
   }
 
   async function* bytesOf(core, item, i, control) {
@@ -2183,7 +2353,7 @@
     }
     const result = await core.call('preview', { i, slot: 'l' });
     if (result.status !== 'ok') throw new Error(result.status === 'none' ? 'gone' : 'network');
-    yield result.bytes;
+    yield withExif(result.bytes, exifOf(item));
   }
 
   async function downloadOne(core, item, i) {
@@ -2358,14 +2528,14 @@
       if (parts) {
         onDrawing();
         const blob = await drawEdited(new Blob(parts, { type: item.mime }), item);
-        if (blob || control.stopped) return blob;
+        if (blob || control.stopped) return blobWithExif(blob, item);
       }
     }
     if (!item.hasL) return null;
     const result = await core.call('preview', { i, slot: 'l' });
     if (result.status !== 'ok' || control.stopped) return null;
     onDrawing();
-    return drawEdited(new Blob([result.bytes], { type: 'image/jpeg' }), item);
+    return blobWithExif(await drawEdited(new Blob([result.bytes], { type: 'image/jpeg' }), item), item);
   }
 
   // [item] as shown, as a file named after its own, while the line at the
@@ -3779,7 +3949,7 @@
         if (!item.hasL) return fallback();
         const got = await largeOf(i);
         if (!got) return sayBriefly(t.saveFailed);
-        const file = new File([got.blob], previewName(item.fileName), { type: 'image/jpeg' });
+        const file = new File([await blobWithExif(got.blob, item)], previewName(item.fileName), { type: 'image/jpeg' });
         if (!shareable(file)) return fallback();
         return shareFile(file, fallback);
       }
