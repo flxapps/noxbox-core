@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 
+import 'byte_range.dart';
 import 'oauth.dart';
 import 'object_store.dart';
 import 'provider_http.dart';
@@ -423,7 +424,7 @@ class DropboxObjectStore
     final meta = _json(utf8.encode(res.headers['dropbox-api-result'] ?? ''));
     var bytes = res.bodyBytes;
     if (res.statusCode == 200 && (start != null || end != null)) {
-      bytes = _slice(bytes, start, end);
+      bytes = sliceForRange(bytes, start, end);
     }
     final whole = meta == null ? null : _info(key, meta);
     return ObjectData(
@@ -435,15 +436,6 @@ class DropboxObjectStore
         lastModified: whole?.lastModified,
       ),
     );
-  }
-
-  static Uint8List _slice(Uint8List bytes, int? start, int? end) {
-    final s = start ?? 0;
-    final e = end == null ? bytes.length - 1 : min(end, bytes.length - 1);
-    if (s > e || s >= bytes.length) {
-      throw StoreException('range not satisfiable', statusCode: 416);
-    }
-    return Uint8List.sublistView(bytes, s, e + 1);
   }
 
   @override
@@ -462,7 +454,7 @@ class DropboxObjectStore
     final stream = answerBody(res.stream, timeout);
     if (res.statusCode == 200 && (start != null || end != null)) {
       final all = await http.ByteStream(stream).toBytes();
-      return Stream.value(_slice(all, start, end));
+      return Stream.value(sliceForRange(all, start, end));
     }
     return stream;
   }

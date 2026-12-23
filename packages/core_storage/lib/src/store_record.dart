@@ -3,12 +3,14 @@ import 'onedrive_object_store.dart';
 import 's3_config.dart';
 import 'webdav_object_store.dart';
 
-/// What a store is.
+/// What a store is. [device] is a folder of one device's own: a library that
+/// starts there before it has a store anywhere else.
 enum StoreKind {
   s3,
   webdav,
   dropbox,
-  onedrive;
+  onedrive,
+  device;
 
   static StoreKind? parse(Object? name) =>
       StoreKind.values.where((k) => k.name == name).firstOrNull;
@@ -171,6 +173,8 @@ class StoreRecord {
           dropbox;
         case StoreKind.onedrive:
           onedrive;
+        case StoreKind.device:
+          if (deviceFolderName(config) == null) return false;
       }
       return true;
     } on Object {
@@ -191,6 +195,7 @@ class StoreRecord {
         StoreKind.webdav => '${webdav.baseUrl.host}${webdav.baseUrl.path}',
         StoreKind.dropbox => 'Dropbox app folder',
         StoreKind.onedrive => 'OneDrive app folder',
+        StoreKind.device => 'A folder on one device',
         null => kindName,
       };
     } on Object {
@@ -272,4 +277,18 @@ class StoreRecord {
   @override
   String toString() =>
       'StoreRecord($id, $kindName, $roleName${leaving ? ', leaving' : ''})';
+}
+
+/// Key of the folder name in a [StoreKind.device] store's config.
+const String kDeviceFolderKey = 'folder';
+
+/// The name of a [StoreKind.device] store's folder, inside the app's own
+/// folder of the device that holds it; null for a config that names none or
+/// names anything but a plain folder of its own.
+String? deviceFolderName(Map<String, dynamic> config) {
+  final name = config[kDeviceFolderKey];
+  if (name is! String || !RegExp(r'^library-[0-9a-f]{32}$').hasMatch(name)) {
+    return null;
+  }
+  return name;
 }

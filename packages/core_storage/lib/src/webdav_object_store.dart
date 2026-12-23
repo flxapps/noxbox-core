@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import 'byte_range.dart';
 import 'object_store.dart';
 import 'provider_http.dart';
 import 'store_capabilities.dart';
@@ -588,15 +589,6 @@ class WebDavObjectStore
     return 'bytes=${start ?? 0}-${end ?? ''}';
   }
 
-  static Uint8List _slice(Uint8List bytes, int? start, int? end) {
-    final s = start ?? 0;
-    final e = end == null ? bytes.length - 1 : min(end, bytes.length - 1);
-    if (s > e || s >= bytes.length) {
-      throw StoreException('range not satisfiable', statusCode: 416);
-    }
-    return Uint8List.sublistView(bytes, s, e + 1);
-  }
-
   @override
   Future<Uint8List> get(String key, {int? start, int? end}) async =>
       (await getWithInfo(key, start: start, end: end)).bytes;
@@ -612,7 +604,7 @@ class WebDavObjectStore
     }
     if (!_ok(res.statusCode)) throw _error(res.statusCode, key);
     final bytes = range != null && res.statusCode == 200
-        ? _slice(res.bodyBytes, start, end)
+        ? sliceForRange(res.bodyBytes, start, end)
         : res.bodyBytes;
     return ObjectData(
       bytes: bytes,
@@ -640,7 +632,7 @@ class WebDavObjectStore
     final stream = answerBody(res.stream, timeout);
     if (range != null && res.statusCode == 200) {
       final all = await http.ByteStream(stream).toBytes();
-      return Stream.value(_slice(all, start, end));
+      return Stream.value(sliceForRange(all, start, end));
     }
     return stream;
   }

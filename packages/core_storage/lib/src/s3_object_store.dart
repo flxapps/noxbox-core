@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
+import 'byte_range.dart';
 import 'object_store.dart';
 import 'post_policy.dart';
 import 'presign.dart';
@@ -492,7 +493,7 @@ class S3ObjectStore
     );
     if (range != null && res.statusCode == 200) {
       // The server ignored the range; cut the slice locally.
-      return _slice(res.bodyBytes, start, end);
+      return sliceForRange(res.bodyBytes, start, end);
     }
     return res.bodyBytes;
   }
@@ -508,7 +509,7 @@ class S3ObjectStore
     );
     final info = _infoFromHeaders(key, res.headers);
     final bytes = range != null && res.statusCode == 200
-        ? _slice(res.bodyBytes, start, end)
+        ? sliceForRange(res.bodyBytes, start, end)
         : res.bodyBytes;
     return ObjectData(
       bytes: bytes,
@@ -537,7 +538,7 @@ class S3ObjectStore
     final body = answerBody(streamed.stream, timeout);
     if (range != null && streamed.statusCode == 200) {
       final bytes = await http.ByteStream(body).toBytes();
-      return Stream.value(_slice(bytes, start, end));
+      return Stream.value(sliceForRange(bytes, start, end));
     }
     return body;
   }
@@ -1712,15 +1713,6 @@ class S3ObjectStore
   static String? _rangeHeader(int? start, int? end) {
     if (start == null && end == null) return null;
     return 'bytes=${start ?? 0}-${end ?? ''}';
-  }
-
-  static Uint8List _slice(Uint8List bytes, int? start, int? end) {
-    final s = start ?? 0;
-    final e = end == null ? bytes.length - 1 : min(end, bytes.length - 1);
-    if (s > e || s >= bytes.length) {
-      throw StoreException('range not satisfiable', statusCode: 416);
-    }
-    return Uint8List.sublistView(bytes, s, e + 1);
   }
 
   static const _months = {

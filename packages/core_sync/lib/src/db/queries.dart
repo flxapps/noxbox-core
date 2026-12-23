@@ -443,20 +443,12 @@ class SourceItemState {
 extension LibraryQueries on LibraryDb {
   // ---- files -------------------------------------------------------------
 
-  Expression<bool> _visible($FilesTable f) =>
-      f.deletedHlc.isNull() &
-      f.trashedMs.isNull() &
-      f.metaJson.isNotNull() &
-      f.createdHlc.equals('').not() &
-      f.pairRole.isNull() &
-      mediaOnly(f);
-
   /// Files in the main grid, newest capture first. Hidden files never show
   /// here; archived ones only with [includeArchived].
   Stream<List<FileRow>> watchTimeline({bool includeArchived = false}) {
     final q = select(files)
       ..where((f) {
-        var e = _visible(f) & f.hidden.equals(false);
+        var e = liveFile(f) & f.hidden.equals(false);
         if (!includeArchived) e = e & f.archived.equals(false);
         return e;
       })
@@ -487,7 +479,7 @@ extension LibraryQueries on LibraryDb {
           ..addColumns([collections.id, collections.coverFileId])
           ..where(
             fileCollections.removed.equals(false) &
-                _visible(files) &
+                liveFile(files) &
                 files.archived.equals(false) &
                 files.hidden.equals(false),
           );

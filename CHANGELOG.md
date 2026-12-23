@@ -3,6 +3,19 @@
 One entry per release of Noxbox that changed something in this repository. The
 version is the app's.
 
+## 0.9.3
+
+- `core_storage`: `FolderObjectStore`, a store in a folder on the device
+  itself, for a library that starts there before it has storage anywhere
+  else. It keeps S3's semantics over plain files: listings in code point
+  order, `If-None-Match` and `If-Match`, multipart uploads and ranges. Each
+  object is written to `staging/` and renamed into place, so a reader never
+  sees half of one. The store kind for it is `device`.
+- `core_storage`: the four network stores cut a range out of a whole object,
+  for a server that ignored the `Range` header, with one `sliceForRange`.
+- `core_sync`: `liveFile`, the rule for a photo or video that is in the
+  library and not in the trash, as one expression the queries share.
+
 ## 0.9.2
 
 - `core_links`: Include the coordinates (`coords`), a switch beside the

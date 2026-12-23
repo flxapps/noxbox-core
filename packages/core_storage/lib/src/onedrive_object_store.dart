@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import 'byte_range.dart';
 import 'oauth.dart';
 import 'object_store.dart';
 import 'provider_http.dart';
@@ -466,15 +467,6 @@ class OneDriveObjectStore
     return 'bytes=${start ?? 0}-${end ?? ''}';
   }
 
-  static Uint8List _slice(Uint8List bytes, int? start, int? end) {
-    final s = start ?? 0;
-    final e = end == null ? bytes.length - 1 : min(end, bytes.length - 1);
-    if (s > e || s >= bytes.length) {
-      throw StoreException('range not satisfiable', statusCode: 416);
-    }
-    return Uint8List.sublistView(bytes, s, e + 1);
-  }
-
   /// The pre-authenticated URL Graph redirects `/content` to.
   Future<(String?, http.Response?)> _contentLocation(String key) async {
     final res = await _send('GET', '${_item(_pathOf(key))}/content');
@@ -496,7 +488,7 @@ class OneDriveObjectStore
     if (direct != null) {
       return start == null && end == null
           ? direct.bodyBytes
-          : _slice(direct.bodyBytes, start, end);
+          : sliceForRange(direct.bodyBytes, start, end);
     }
     return _download(location!, key, start, end);
   }
@@ -510,7 +502,7 @@ class OneDriveObjectStore
     }
     if (!_ok(res.statusCode)) throw _error(res.statusCode, res.bodyBytes, key);
     if (range != null && res.statusCode == 200) {
-      return _slice(res.bodyBytes, start, end);
+      return sliceForRange(res.bodyBytes, start, end);
     }
     return res.bodyBytes;
   }
@@ -543,7 +535,7 @@ class OneDriveObjectStore
     if (direct != null) {
       final bytes = start == null && end == null
           ? direct.bodyBytes
-          : _slice(direct.bodyBytes, start, end);
+          : sliceForRange(direct.bodyBytes, start, end);
       return Stream.value(bytes);
     }
     final range = _range(start, end);
@@ -562,7 +554,7 @@ class OneDriveObjectStore
     final stream = answerBody(res.stream, timeout);
     if (range != null && res.statusCode == 200) {
       final all = await http.ByteStream(stream).toBytes();
-      return Stream.value(_slice(all, start, end));
+      return Stream.value(sliceForRange(all, start, end));
     }
     return stream;
   }

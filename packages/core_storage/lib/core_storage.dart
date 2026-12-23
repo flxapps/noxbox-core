@@ -4,6 +4,7 @@ library;
 
 export 'src/dropbox_object_store.dart';
 export 'src/fallback_read_store.dart';
+export 'src/folder_object_store.dart';
 export 'src/memory_object_store.dart';
 export 'src/mirror_engine.dart';
 export 'src/mirror_state.dart';

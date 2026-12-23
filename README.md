@@ -1,6 +1,6 @@
 # Noxbox core
 
-[Noxbox](https://flx.es/noxbox/) is a photo library for Android and macOS that
+[Noxbox](https://noxbox.app/) is a photo library for Android and macOS that
 keeps everything end-to-end encrypted in storage you rent: an S3 bucket, a
 folder on a WebDAV server, a Dropbox app folder. There is no Noxbox server and
 no account. Your devices encrypt each photo before it leaves them and sync
@@ -12,7 +12,7 @@ storage clients, the sync, and the page a shared link opens. The app around it
 is not open source. This part is, so that anyone can check what happens to
 their photos without having to take my word for it.
 
-Release 0.9.2, from 2026-12-16.
+Release 0.9.3, from 2026-12-23.
 
 ## What is here
 

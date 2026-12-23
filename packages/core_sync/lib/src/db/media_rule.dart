@@ -53,6 +53,18 @@ const String _gridVisibleRest =
 Expression<bool> mediaOnly($FilesTable f) =>
     f.kind.isNull() | f.kind.isIn(const ['image', 'video', 'raw']);
 
+/// A photo or video that is in the library here and not in the trash: not
+/// deleted, created, its metadata read, not the second half of a pair, of a
+/// media kind. Archived and hidden ones included; the timeline's
+/// [kGridVisibleSql] leaves those out too.
+Expression<bool> liveFile($FilesTable f) =>
+    f.deletedHlc.isNull() &
+    f.trashedMs.isNull() &
+    f.metaJson.isNotNull() &
+    f.createdHlc.equals('').not() &
+    f.pairRole.isNull() &
+    mediaOnly(f);
+
 /// [kMediaOnlySql] for a value already read.
 bool isMediaKind(String? kind) =>
     kind == null || kind == 'image' || kind == 'video' || kind == 'raw';
